@@ -1,0 +1,36 @@
+name: tf-monitor
+
+on:
+  schedule:
+    - cron: "*/30 * * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - run: pip install requests
+
+      - uses: actions/cache@v4
+        with:
+          path: tf_state.json
+          key: tf-state-${{ github.run_id }}
+          restore-keys: |
+            tf-state-
+
+      - name: Check TestFlight
+        env:
+          SMTP_USER: ${{ secrets.SMTP_USER }}
+          SMTP_AUTH: ${{ secrets.SMTP_AUTH }}
+          NOTIFY_TO: ${{ secrets.NOTIFY_TO }}
+        run: python tf_monitor.py
